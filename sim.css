@@ -1,0 +1,385 @@
+/* sim.css: the dashboard's own styles. Loaded after style.css, which is a
+   verbatim copy of the site's stylesheet and is never edited here: anything
+   that differs is overridden below, so the site's rules stay the single
+   source of truth for everything they cover.
+
+   The site's palette and type tokens are used as they are. What this file adds:
+   - fonts: a serif italic for math variables, and "GE Math", a 34-glyph
+     subset of STIX Two Math for the operators Source does not draw (∈ ≫ ≽ ⊥ ℝ …)
+   - the type palette (--type-*), validated 2026-11-25 with the dataviz checks
+     against --bg in both themes, all pairs: light CVD ΔE 14.8, normal 24.3;
+     dark CVD ΔE 11.9, normal 20.7. Every type also carries a shape and a
+     label, so colour is never the only signal
+   - the dashboard layout, which replaces the site's rail */
+
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("assets/fonts/serif-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GE Math";
+  src: url("assets/fonts/math-symbols.woff2") format("woff2");
+  unicode-range: U+2016, U+2200, U+2203, U+2205, U+2207-2209, U+2217-2218, U+221D,
+                 U+2227-222A, U+2261, U+226A-226B, U+227A-227D, U+2282-2283,
+                 U+2286-2287, U+22A5, U+22C5, U+22EF, U+211D, U+21A6, U+21C4,
+                 U+21D4, U+27E8-27E9;
+  font-display: swap;
+}
+
+:root {
+  /* "GE Math" sits second in each stack. The browser falls back per glyph, so
+     it is only ever asked for the operators the Source faces lack. */
+  --serif: "Source Serif 4", "GE Math", "Iowan Old Style", "Palatino Linotype",
+           "Book Antiqua", Palatino, Charter, Georgia, "Times New Roman", serif;
+  --sans:  "Source Sans 3", "GE Math", -apple-system, BlinkMacSystemFont, "Segoe UI",
+           Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --type-a: #0c5f9d;   /* blue   · circle   */
+  --type-b: #c37f02;   /* amber  · triangle */
+  --type-c: #bc77d5;   /* orchid · square   */
+  --type-d: #9a2247;   /* wine   · diamond  */
+
+  --dk-type-a: #0270b2;
+  --dk-type-b: #cc9005;
+  --dk-type-c: #aa81e9;
+  --dk-type-d: #bd3e5f;
+}
+
+:root[data-theme="dark"] {
+  --type-a: var(--dk-type-a);
+  --type-b: var(--dk-type-b);
+  --type-c: var(--dk-type-c);
+  --type-d: var(--dk-type-d);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --type-a: var(--dk-type-a);
+    --type-b: var(--dk-type-b);
+    --type-c: var(--dk-type-c);
+    --type-d: var(--dk-type-d);
+  }
+}
+
+/* ---------- page frame ----------
+   The site's rail is right for reading and wrong for a board that wants every
+   pixel of width. The identity shrinks to one line above the title, still in
+   the site's nav type, still linking home. */
+
+body.dash {
+  max-width: 100rem;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+@media screen and (min-width: 64rem) {
+  body.dash { display: block; max-width: 100rem; column-gap: 0; }
+}
+
+.dash-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.crumb {
+  margin: 0 0 0.35rem;
+  font-size: 0.845rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.crumb a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; padding-bottom: 2px; }
+.crumb a:hover, .crumb a:focus-visible { color: var(--accent); border-bottom-color: var(--accent); }
+
+.dash-title {
+  font-family: var(--serif);
+  font-size: var(--step-2);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+  margin: 0;
+}
+
+.tagline { margin: 0.35rem 0 0; color: var(--ink-soft); max-width: none; }
+
+.head-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1rem; }
+.head-controls .theme-toggle { margin-left: 0.25rem; }
+
+/* ---------- the board ----------
+   Three columns on a wide screen, each a stack of cards, so a tall card in
+   one column never opens a gap in another. Narrower, the column wrappers
+   dissolve (display: contents) and the cards reflow in reading order: the
+   verdict first, then the box, the wave, and the controls. */
+
+.board {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.col { display: contents; }
+.card--eqs     { order: 1; }
+.card--stage   { order: 2; }
+.card--wave    { order: 3; }
+.card--auction { order: 4; }
+.card--log     { order: 5; }
+.card--pop     { order: 6; }
+
+@media screen and (min-width: 50rem) {
+  .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .card--stage   { order: 1; }
+  .card--wave    { order: 2; }
+  .card--auction { order: 3; }
+  .card--eqs     { order: 4; }
+  .card--pop     { order: 5; }
+  .card--log     { order: 6; }
+}
+
+@media screen and (min-width: 76rem) {
+  .board { grid-template-columns: 19rem minmax(0, 1.08fr) minmax(0, 1fr); }
+  .col { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+}
+
+.card {
+  min-width: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--bg);
+  padding: 1rem 1.1rem 1.15rem;
+  margin: 0;   /* the site gives every <section> 3.5rem below; the board's gap does that job here */
+}
+
+
+/* The site's section heading, unchanged, with a line of notation beside it. */
+.card h2 { margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.card h2 .formula { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink-faint); }
+
+.card p { max-width: none; }
+
+.hint { font-size: var(--step--1); color: var(--ink-faint); margin: 0.6rem 0 0; line-height: 1.5; }
+
+/* ---------- math ----------
+   Variables in the serif italic, the way they are set in the notes. A
+   browser <sub> shrinks to ~75%, which at caption size lands under the 13px
+   floor the site holds everywhere; max() keeps it at 13px. */
+
+.m { font-family: var(--serif); font-style: italic; font-weight: 400; }
+.mr { font-family: var(--serif); font-style: normal; }
+sub, sup { font-size: max(var(--step--2), 0.72em); line-height: 0; }
+sub { vertical-align: -0.28em; }
+sup { vertical-align: 0.5em; }
+
+/* ---------- controls ---------- */
+
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+.seg button {
+  font: inherit; font-size: var(--step--2); font-family: var(--sans);
+  padding: 0.32rem 0.7rem; border: 0; background: var(--bg); color: var(--ink-soft);
+  cursor: pointer; border-left: 1px solid var(--rule);
+}
+.seg button:first-child { border-left: 0; }
+.seg button:hover:not(:disabled) { color: var(--ink); background: var(--bg-inset); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.seg button:disabled { color: var(--ink-faint); cursor: not-allowed; opacity: 0.6; }
+
+select.pick {
+  font: inherit; font-size: var(--step--1); font-family: var(--sans);
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--rule); border-radius: var(--radius);
+  padding: 0.3rem 1.9rem 0.3rem 0.6rem;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%),
+                    linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+  background-position: calc(100% - 0.95rem) 55%, calc(100% - 0.6rem) 55%;
+  background-size: 0.35rem 0.35rem;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+select.pick:hover { border-color: var(--ink-faint); }
+
+.lab {
+  font-size: var(--step--2); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--ink-faint);
+}
+
+input[type="range"] { accent-color: var(--ink); width: 100%; margin: 0; cursor: pointer; }
+
+/* A chip used as a toggle. The site's chips signal an open state by filling
+   solid (and a caret); a pressed toggle fills the same way. */
+.chip[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+
+/* ---------- population ---------- */
+
+.sharebar-wrap { margin: 0.2rem 0 0.4rem; }
+.sharebar {
+  position: relative; display: flex; gap: 2px; height: 1.6rem;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.sharebar .fill { height: 100%; background: var(--c); border-radius: var(--radius-sm); min-width: 2px; }
+.sharebar .knob {
+  position: absolute; top: -0.3rem; bottom: -0.3rem; width: 1.4rem; margin-left: -0.7rem;
+  cursor: ew-resize; display: flex; justify-content: center; border-radius: var(--radius);
+}
+.sharebar .knob::before {
+  content: ""; width: 4px; height: 100%; background: var(--ink); border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.share-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 0.8rem; font-size: var(--step--1); color: var(--ink-soft); margin-top: 0.45rem; }
+.share-item { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.share-legend b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.pop-size { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin: 0.9rem 0 0.2rem; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: var(--radius); }
+.stepper button {
+  font: inherit; font-size: var(--step--1); width: 1.8rem; height: 1.8rem; border: 0;
+  background: var(--bg); color: var(--ink-soft); cursor: pointer;
+}
+.stepper button:hover { color: var(--ink); background: var(--bg-inset); }
+.stepper output { min-width: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; font-size: var(--step--1); color: var(--ink); }
+
+.type-card { border-top: 1px solid var(--rule); padding: 0.85rem 0 0.2rem; margin-top: 0.85rem; }
+.type-head { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.55rem; }
+.type-head .name { font-family: var(--serif); font-size: var(--step-0); font-weight: 600; color: var(--ink); }
+.type-head .share { margin-left: auto; font-size: var(--step--1); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+
+.mark { width: 12px; height: 12px; flex: none; display: inline-block; background: var(--c); }
+.mark.circle   { border-radius: 50%; }
+.mark.triangle { clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
+.mark.square   { border-radius: 1px; }
+.mark.diamond  { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+
+.field { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 2.9rem; align-items: center; gap: 0.3rem 0.6rem; margin: 0.45rem 0; }
+.field output { font-size: var(--step--1); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.field .lab { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: var(--step--1); color: var(--ink-soft); }
+.field select.pick { grid-column: 2 / 4; width: 100%; }
+.field.slider { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.15rem; margin: 0.6rem 0; }
+.field.slider input { grid-column: 1 / -1; }
+.field .seg { grid-column: 2 / 4; justify-self: start; }
+
+.formula-line { font-size: var(--step--1); color: var(--ink-soft); margin: 0.2rem 0 0.4rem; }
+.endow-line { font-size: var(--step--1); color: var(--ink-soft); margin: 0.55rem 0 0; font-variant-numeric: tabular-nums; }
+.endow-line b { color: var(--ink); font-weight: 600; }
+
+/* ---------- charts ---------- */
+
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; }
+.svg-txt { font-family: var(--sans); font-size: 13px; fill: var(--ink-faint); }
+.svg-txt.soft { fill: var(--ink-soft); }
+.svg-txt.strong { fill: var(--ink); font-weight: 600; }
+.svg-txt.num { font-variant-numeric: tabular-nums; }
+.svg-txt.mi { font-family: var(--serif); font-style: italic; font-size: 15px; fill: var(--ink-soft); }
+.svg-txt.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+
+.chart-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; margin: -0.2rem 0 0.6rem; }
+.chart-tools .group { display: flex; align-items: center; gap: 0.5rem; }
+
+.handle { cursor: grab; outline: none; }
+.handle:active { cursor: grabbing; }
+.handle:focus-visible .ring { stroke: var(--accent); stroke-width: 2; }
+.plot-hit { cursor: ew-resize; }
+
+.readline { font-size: var(--step--1); color: var(--ink-soft); margin: 0.3rem 0 0; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.readline b { color: var(--ink); font-weight: 600; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin-top: 0.7rem; font-size: var(--step--2); color: var(--ink-soft); }
+.legend-row > span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend-row svg { flex: none; }
+
+/* ---------- equilibria ---------- */
+
+.verdict { display: flex; align-items: baseline; gap: 0.4rem 1rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+.verdict .big { font-family: var(--serif); font-size: var(--step-2); line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.verdict .sub { color: var(--ink-soft); font-size: var(--step--1); }
+.badge {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  font-size: var(--step--2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 0.2rem 0.5rem; border-radius: var(--radius); border: 1px solid var(--rule); color: var(--ink-soft);
+}
+.badge.clear { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.badge.off { border-style: dashed; color: var(--ink); }
+.badge.none { border-color: var(--accent); color: var(--accent); }
+
+.table-wrap { overflow-x: auto; }
+table.readout { border-collapse: collapse; width: 100%; margin-top: 0.4rem; font-size: var(--step--1); }
+.readout th, .readout td { text-align: left; padding: 0.38rem 0.5rem; border-bottom: 1px solid var(--rule-soft); vertical-align: middle; }
+.readout th { font-size: var(--step--2); color: var(--ink-faint); font-weight: 600; }
+.readout td.num, .readout th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.readout tr.here td { background: var(--bg-inset); }
+.readout tr.here td:first-child { box-shadow: inset 2px 0 0 var(--ink); }
+.readout .here-tag { font-size: var(--step--2); color: var(--ink); font-weight: 600; margin-left: 0.3rem; }
+button.go {
+  font: inherit; font-size: var(--step--2); font-family: var(--sans);
+  border: 1px solid var(--rule); background: var(--bg); color: var(--ink-soft);
+  border-radius: var(--radius); padding: 0.15rem 0.5rem; cursor: pointer;
+}
+button.go:hover { color: var(--accent); border-color: var(--accent); }
+.eq-name { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
+
+/* ---------- dispatches ---------- */
+
+.dispatches { list-style: none; margin: 0; padding: 0; max-height: 19rem; overflow-y: auto; }
+.dispatches li { padding: 0.55rem 0 0.6rem; border-bottom: 1px solid var(--rule-soft); font-size: var(--step--1); color: var(--ink-soft); line-height: 1.5; }
+.dispatches li:first-child { color: var(--ink); }
+.dispatches li .when { display: block; font-size: var(--step--2); color: var(--ink-faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.1rem; }
+.dispatches li.mission { border-left: 2px solid var(--accent); padding-left: 0.7rem; background: var(--bg-inset); }
+
+/* ---------- the auctioneer ---------- */
+
+.auction-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin: 0 0 0.6rem; }
+.auction-controls .group { display: inline-flex; align-items: center; gap: 0.45rem; margin-left: auto; }
+.auction-controls .button { font-family: inherit; cursor: pointer; background: var(--bg); }
+.call-row { display: flex; align-items: flex-end; gap: 0.6rem 1rem; flex-wrap: wrap; }
+.call-row .field { flex: 1 1 14rem; margin: 0; }
+.call-row .button { font-family: inherit; cursor: pointer; background: var(--bg); }
+.alpha-out { display: inline-flex; align-items: center; gap: 0.6rem; }
+.alpha-out output { font-size: var(--step--1); color: var(--ink); font-variant-numeric: tabular-nums; min-width: 2.6rem; text-align: right; }
+.auction-controls .button--primary { background: var(--accent); min-width: 5.2rem; }
+.auction-controls .button--primary[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+/* ---------- three goods: market by market ---------- */
+
+.mgrid { display: grid; grid-template-columns: auto minmax(6rem, 1fr) auto; gap: 0.55rem 0.8rem; align-items: center; margin: 0.4rem 0 0.2rem; }
+.mrow { display: contents; }
+.mlab { font-size: var(--step--1); color: var(--ink); font-weight: 600; }
+.mbar { position: relative; height: 1.1rem; background: var(--bg-inset); border-radius: var(--radius-sm); }
+.mzero { position: absolute; left: 50%; top: -0.2rem; bottom: -0.2rem; width: 1px; background: var(--ink); }
+.mbar-fill { position: absolute; top: 0.15rem; bottom: 0.15rem; background: var(--ink); border-radius: 2px; }
+.mval { font-size: var(--step--1); font-variant-numeric: tabular-nums; color: var(--ink); text-align: right; min-width: 3.2rem; }
+.mword { grid-column: 2 / 4; font-size: var(--step--2); color: var(--ink-faint); margin-top: -0.4rem; }
+
+/* ---------- missions ----------
+   A done mission fills its tick and keeps a "done in n moves" note, so the
+   state is carried by shape and text as well as by tone. */
+
+.missions { list-style: none; margin: 0; padding: 0; }
+.missions li { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.55rem 0; border-bottom: 1px solid var(--rule-soft); font-size: var(--step--1); color: var(--ink); line-height: 1.5; }
+.missions .tick { flex: none; width: 1rem; height: 1rem; margin-top: 0.2rem; border: 1.5px solid var(--ink-faint); border-radius: 50%; position: relative; }
+.missions li.done { color: var(--ink-soft); }
+.missions li.done .tick { background: var(--ink); border-color: var(--ink); }
+.missions li.just .tick { animation: pop 0.35s ease-out; }
+.missions li.done .tick::after {
+  content: ""; position: absolute; left: 0.3rem; top: 0.12rem; width: 0.25rem; height: 0.48rem;
+  border-right: 2px solid var(--bg); border-bottom: 2px solid var(--bg); transform: rotate(45deg);
+}
+.missions .when-done { display: inline-block; font-size: var(--step--2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink); margin-left: 0.3rem; }
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.dispatches li.win { border-left: 2px solid var(--ink); padding-left: 0.7rem; color: var(--ink); }
+.dispatches li.win .when { color: var(--ink); }
+.dispatches li.intro { border-left: 2px solid var(--accent); padding-left: 0.7rem; background: var(--bg-inset); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+footer.dash-foot { margin-top: 2rem; }
+
+@media (max-width: 34rem) {
+  body.dash { padding: 1.25rem 1rem 2rem; }
+  .field { grid-template-columns: 4.8rem minmax(0, 1fr) 2.7rem; }
+}

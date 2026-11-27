@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>General Equilibrium, Hands On · Alessio Giorgetta</title>
+<meta name="description" content="An exchange economy you can run: choose who lives in it and what they own, watch excess demand cross zero, call prices like the Walrasian auctioneer, and redistribute like a benevolent dictator.">
+
+<script>
+  // Resolve the theme before the first paint so the page never flashes the wrong one.
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+  })();
+</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/sans-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/serif-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sim.css">
+</head>
+<body class="dash">
+
+<a class="skip" href="#board">Skip to the economy</a>
+
+<header class="dash-head">
+  <div>
+    <!-- TODO when this moves into site/: href="index.html" -->
+    <p class="crumb"><a href="https://www.alessiogiorgetta.com/">Alessio Giorgetta</a> · Experiments</p>
+    <h1 class="dash-title">General equilibrium, hands on</h1>
+    <p class="tagline">You hold the endowments. The auctioneer holds the price.</p>
+  </div>
+  <div class="head-controls">
+    <label class="lab" for="scenario">Scenario</label>
+    <select id="scenario" class="pick"></select>
+    <span class="seg" role="group" aria-label="Number of goods">
+      <button type="button" data-goods="2" aria-pressed="true">2 goods</button>
+      <button type="button" data-goods="3" aria-pressed="false">3 goods</button>
+    </span>
+    <button class="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 1.8v2.4M12 19.8v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M1.8 12h2.4M19.8 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="board" id="board">
+  <div class="col">
+    <section class="card card--pop"   id="pop"   aria-label="Population"></section>
+    <section class="card card--log"   id="log"   aria-label="Missions and dispatches"></section>
+  </div>
+  <div class="col">
+    <section class="card card--stage" aria-label="The stage">
+      <div id="stage-box"></div>
+      <div id="stage-tri" hidden></div>
+    </section>
+    <section class="card card--auction" id="auction" aria-label="The auctioneer"></section>
+  </div>
+  <div class="col">
+    <section class="card card--wave" aria-label="Excess demand">
+      <div id="wave-curve"></div>
+      <div id="wave-bars" hidden></div>
+    </section>
+    <section class="card card--eqs"   id="eqs"   aria-label="Equilibria"></section>
+  </div>
+</main>
+
+<footer class="dash-foot">
+  <p>An experiment. Notation follows Segal and Corrao’s <em>General Equilibrium</em> notes (2026); the three-equilibria example is Mas-Colell, Whinston and Green’s; the merry-go-round is Scarf’s (1960).</p>
+</footer>
+
+<script src="js/econ.js"></script>
+<script src="js/svg.js"></script>
+<script src="js/state.js"></script>
+<script src="js/views/population.js"></script>
+<script src="js/views/edgeworth.js"></script>
+<script src="js/views/simplex.js"></script>
+<script src="js/views/wave.js"></script>
+<script src="js/views/markets.js"></script>
+<script src="js/views/auctioneer.js"></script>
+<script src="js/views/equilibria.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
