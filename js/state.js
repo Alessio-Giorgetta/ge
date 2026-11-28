@@ -168,6 +168,7 @@ var S = {
   hoverP: null,      // L = 3: the same, on the triangle
   moves: 0, loads: 0, log: [],
   yScale: 'fit', showOffer: false, showMap: false,
+  mkGood: 0, mkPE: true,   // the one-market panel: which good (0 or 1), and the fixed-income overlay
   auction: { alpha: 0.2, amin: 0.01, amax: 4, running: false, traj: [], steps: 0, status: 'idle', mode: 'steps', speed: 12, cap: 400 },
   missions: [], track: null,
   version: 0

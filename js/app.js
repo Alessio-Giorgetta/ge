@@ -9,7 +9,8 @@ V.population.mount(U.el('#pop'));
 V.edgeworth.mount(U.el('#stage-box'));
 V.simplex.mount(U.el('#stage-tri'));
 V.wave.mount(U.el('#wave-curve'));
-V.markets.mount(U.el('#wave-bars'));
+V.markets.mount(U.el('#market-bars'));
+V.market.mount(U.el('#market'));
 V.auctioneer.mount(U.el('#auction'));
 V.equilibria.mount(U.el('#eqs'));
 V.dispatches.mount(U.el('#log'));
@@ -34,6 +35,8 @@ U.els('[data-goods]').forEach(function (b) {
 
 store.on(function (S, what) {
   if (what !== 'all' || !S.scenario) return;
+  // the wave is a two-good picture; with three goods the bars in the market card take over
+  U.el('.card--wave').hidden = S.econ.L !== 2;
   if (pick.value !== S.scenario.id) pick.value = S.scenario.id;
   U.els('[data-goods]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.goods === S.econ.L)); });
 });
@@ -59,6 +62,7 @@ window.addEventListener('resize', U.raf(function () {
   V.edgeworth.redraw();
   V.simplex.redraw();
   V.wave.redraw();
+  V.market.redraw();
   V.auctioneer.redraw();
 }));
 

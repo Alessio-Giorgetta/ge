@@ -391,6 +391,55 @@ function countEquilibria2(econ, n, qmin, qmax) {
   return c;
 }
 
+/* ---- one market at a time (two goods) ----------------------------------
+
+   The market for good l alone, with the other good as numeraire and
+   r = p_l / p_other the price. At r each type is a net buyer or a net seller
+   of good l, and the two sides of the market are
+       D(r) = Σ s_t max(x_tl − e_tl, 0)    what net buyers want
+       S(r) = Σ s_t max(e_tl − x_tl, 0)    what net sellers offer
+   so D − S = z_l. Sellers' income is the value of what they own, so it rises
+   with r: a seller who likes good l enough keeps more of it as it gets
+   dearer, and supply bends backward. That endowment income effect is where
+   multiple equilibria come from.
+
+   With rRef given, the curves are the ones a partial-equilibrium analysis of
+   this one market would draw: who buys and who sells is fixed at rRef, and
+   so are their incomes, at their value there in units of the numeraire.
+   (Frozen incomes alone would let a seller turn buyer at low prices, which
+   is an artifact of the freeze, not of the economy.) At r = rRef the two
+   versions agree. */
+function marketSides(econ, l, r, rRef) {
+  var o = 1 - l, p = l === 0 ? [r, 1] : [1, r], D = 0, S = 0, net = [];
+  var side = rRef === undefined ? null : marketSides(econ, l, rRef).net;
+  econ.types.forEach(function (t, i) {
+    var w = (rRef === undefined ? r : rRef) * t.e[l] + t.e[o];
+    var d = FAMILIES[t.family].demand(p, w, t.prm, 2), x = 0;
+    d.pts.forEach(function (pt) { x += pt[l] / d.pts.length; });
+    var n = t.share * (x - t.e[l]);
+    net.push(n);
+    var s = (side && Math.sign(side[i])) || Math.sign(n);
+    if (s > 0) D += Math.max(n, 0); else if (s < 0) S += Math.max(-n, 0);
+  });
+  return { D: D, S: S, net: net };
+}
+
+/* At a tie price demand is a set, and so are D and S: the range each covers
+   as indifferent agents switch sides. discrete is true when finitely many
+   non-convex agents can only split in whole numbers, so not every point of
+   the range can be reached. */
+function marketSet(econ, l, r) {
+  var p = l === 0 ? [r, 1] : [1, r], cnt = counts(econ), D = [0, 0], S = [0, 0], discrete = false;
+  econ.types.forEach(function (t, i) {
+    var d = typeDemand(t, p, 2), c = d.pts.map(function (pt) { return t.share * (pt[l] - t.e[l]); });
+    var lo = Math.min.apply(null, c), hi = Math.max.apply(null, c);
+    if (c.length > 1 && !d.convex && isFinite(cnt[i])) discrete = true;
+    D[0] += Math.max(lo, 0); D[1] += Math.max(hi, 0);
+    S[0] += Math.max(-hi, 0); S[1] += Math.max(-lo, 0);
+  });
+  return { D: D, S: S, discrete: discrete };
+}
+
 /* ---- tâtonnement --------------------------------------------------------
 
    The notes' rule, p(t+1) = p(t) + α z(p(t)), on the price simplex: after
@@ -732,8 +781,9 @@ GE.econ = {
   FAMILIES: FAMILIES, QMIN: QMIN, QMAX: QMAX,
   dot: dot, sum: sum, clamp: clamp, weights: weights,
   omega: omega, counts: counts, typeDemand: typeDemand,
-  excess: excess, z1: z1, z1Set: z1Set, sampleZ1: sampleZ1, allTies: allTies,
+  excess: excess, z1: z1, z1Set: z1Set, sampleZ1: sampleZ1, allTies: allTies, contains0: contains0,
   findEquilibria2: findEquilibria2, settle2: settle2, countEquilibria2: countEquilibria2,
+  marketSides: marketSides, marketSet: marketSet,
   normalize: normalize, tatonnementStep: tatonnementStep,
   field3: field3, findEquilibria3: findEquilibria3, classify3: classify3, settle3: settle3, path3: path3,
   rates2: rates2, stepThresholds: stepThresholds,

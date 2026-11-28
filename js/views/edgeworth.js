@@ -91,24 +91,73 @@ function icPath(S, i, x, T) {
   return U.path(pts.map(function (pt) { var X = i === 0 ? aggA(S, pt) : aggBinA(S, pt); return T.px(X[0], X[1]); }));
 }
 
+/* Off equilibrium a demand need not be feasible: a type can want more of a
+   good than the whole economy has, and then its demand lies off the box.
+   Such a point is pinned to the edge of the box and drawn hollow (with a note
+   saying so), never drawn out across the page. */
+function inBox(P) {
+  var g = geom, e = 0.5;
+  return P[0] >= g.x0 - e && P[0] <= g.x0 + g.side + e && P[1] >= g.y0 - e && P[1] <= g.y0 + g.side + e;
+}
+function pin(P) { var g = geom; return [E.clamp(P[0], g.x0, g.x0 + g.side), E.clamp(P[1], g.y0, g.y0 + g.side)]; }
+
+/* The part of the segment P→Q inside the box (Liang–Barsky), or null. */
+function clipSeg(P, Q) {
+  var g = geom, dx = Q[0] - P[0], dy = Q[1] - P[1], t0 = 0, t1 = 1;
+  var p = [-dx, dx, -dy, dy], q = [P[0] - g.x0, g.x0 + g.side - P[0], P[1] - g.y0, g.y0 + g.side - P[1]];
+  for (var k = 0; k < 4; k++) {
+    if (p[k] === 0) { if (q[k] < 0) return null; continue; }
+    var r = q[k] / p[k];
+    if (p[k] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+    else { if (r < t0) return null; if (r < t1) t1 = r; }
+  }
+  return [[P[0] + t0 * dx, P[1] + t0 * dy], [P[0] + t1 * dx, P[1] + t1 * dy]];
+}
+
+/* opts.at: where to pin the single demand point if it is off the box (the
+   point where the excess-demand arrow leaves the box), instead of the nearest
+   edge point. */
 function demandMarks(S, i, a, T, opts) {
   opts = opts || {};
-  var shape = U.SHAPES[i], color = U.TYPE_VARS[i], out = '';
+  var shape = U.SHAPES[i], color = U.TYPE_VARS[i], out = '', hollow = 'fill="var(--bg)" stroke="' + color + '" stroke-width="2"';
   var conv = function (x) { return i === 0 ? aggA(S, x) : aggBinA(S, x); };
   if (a.corners.length > 1) {
     var c0 = T.px.apply(null, conv(a.corners[0])), c1 = T.px.apply(null, conv(a.corners[a.corners.length - 1]));
     if (a.convex) {
-      out += '<path d="M' + c0[0] + ',' + c0[1] + 'L' + c1[0] + ',' + c1[1] + '" stroke="' + color + '" stroke-width="5" stroke-linecap="round" opacity="0.55"/>';
+      var seg = clipSeg(c0, c1);
+      if (seg) out += '<path d="M' + seg[0][0] + ',' + seg[0][1] + 'L' + seg[1][0] + ',' + seg[1][1] + '" stroke="' + color + '" stroke-width="5" stroke-linecap="round" opacity="0.55"/>';
     } else {
-      out += U.marker(shape, c0[0], c0[1], 6, 'fill="var(--bg)" stroke="' + color + '" stroke-width="2"');
-      out += U.marker(shape, c1[0], c1[1], 6, 'fill="var(--bg)" stroke="' + color + '" stroke-width="2"');
+      [c0, c1].forEach(function (c) { var q = pin(c); out += U.marker(shape, q[0], q[1], 6, hollow); });
       return out;
     }
   }
   var p = T.px.apply(null, conv(a.x));
+  if (!inBox(p)) {
+    var at = opts.at || pin(p);
+    return out + U.marker(shape, at[0], at[1], opts.ghost ? 5 : 6, opts.ghost ? hollow + ' opacity="0.5"' : hollow);
+  }
   var attrs = opts.ghost ? 'fill="' + color + '" opacity="0.4"' : 'fill="' + color + '" stroke="var(--bg)" stroke-width="2"';
   out += U.marker(shape, p[0], p[1], opts.ghost ? 5 : 6.5, attrs);
   return out;
+}
+
+/* The words for a demand pinned to the edge: who wants more of what than
+   exists. They go in a line under the box rather than in it, where they
+   would crowd the endowment and the labels on a narrow screen. */
+function offBoxNote(S, i, P) {
+  if (inBox(P)) return '';
+  var X = mk(S).inv(P[0], P[1]), w = S.omega, t = S.econ.types[i];
+  var over1 = i === 0 ? X[0] > w[0] : X[0] < 0, over2 = i === 0 ? X[1] > w[1] : X[1] < 0;
+  return '<span class="who">' + U.swatch(U.SHAPES[i], U.TYPE_VARS[i], true) + t.id + '</span> wants ' +
+    (over1 && over2 ? 'more of both goods' : 'more good ' + (over1 ? '1' : '2')) + ' than exists';
+}
+
+/* "e, endowment" sits below-left of the diamond, or wherever there is room:
+   right of it near the left edge, above it near the bottom. */
+function endowLabel(EA, x1, y2) {
+  var right = EA[0] - x1 < 120, above = y2 - EA[1] < 30;
+  return '<text class="svg-txt strong halo" x="' + (right ? EA[0] + 12 : EA[0] - 12) + '" y="' + (above ? EA[1] - 14 : EA[1] + 22) + '"' +
+    (right ? '' : ' text-anchor="end"') + '><tspan font-style="italic" font-family="var(--serif)">e</tspan>, endowment</text>';
 }
 
 function draw(S) {
@@ -208,16 +257,24 @@ function draw(S) {
     }
   });
 
-  // demands, and the gap between them when the market does not clear
+  // demands, and the gap between them when the market does not clear. Only
+  // the part of the arrow inside the box is drawn; a demand off the box is
+  // pinned where the arrow leaves it.
   var PA = T.px.apply(null, aggA(S, aA.x)), PB = T.px.apply(null, aggBinA(S, aB.x));
   var gapLen = Math.hypot(PA[0] - PB[0], PA[1] - PB[1]);
-  if (gapLen > 4) {
-    h += '<path d="M' + PB[0] + ',' + PB[1] + 'L' + PA[0] + ',' + PA[1] + '" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#eb-arrow)" fill="none"/>';
-    var mx = (PA[0] + PB[0]) / 2, my = (PA[1] + PB[1]) / 2;
-    h += '<text class="svg-txt soft halo" x="' + (mx + 8) + '" y="' + (my + 16) + '">excess demand <tspan font-style="italic" font-family="var(--serif)">z</tspan></text>';
+  var seg = gapLen > 4 ? clipSeg(PB, PA) : null;
+  var atB = inBox(PB) ? PB : seg ? seg[0] : pin(PB), atA = inBox(PA) ? PA : seg ? seg[1] : pin(PA);
+  if (seg && Math.hypot(seg[1][0] - seg[0][0], seg[1][1] - seg[0][1]) > 4) {
+    h += '<path d="M' + seg[0][0] + ',' + seg[0][1] + 'L' + seg[1][0] + ',' + seg[1][1] + '" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#eb-arrow)" fill="none"/>';
+    var mx = (seg[0][0] + seg[1][0]) / 2, my = (seg[0][1] + seg[1][1]) / 2, lright = mx > x2 - 150;
+    h += '<text class="svg-txt soft halo" x="' + (lright ? mx - 8 : mx + 8) + '" y="' + (my + 16) + '"' + (lright ? ' text-anchor="end"' : '') +
+         '>excess demand <tspan font-style="italic" font-family="var(--serif)">z</tspan></text>';
   }
-  h += demandMarks(S, 1, aB, T);
-  h += demandMarks(S, 0, aA, T);
+  h += demandMarks(S, 1, aB, T, { at: atB });
+  h += demandMarks(S, 0, aA, T, { at: atA });
+  var notes = [offBoxNote(S, 0, PA), offBoxNote(S, 1, PB)].filter(Boolean), nb = U.el('[data-k="offbox"]', host);
+  nb.hidden = !notes.length;
+  nb.innerHTML = notes.length ? 'Off the box: ' + notes.join('; ') + '. Away from equilibrium, plans need not be feasible, so the hollow marker sits on the edge of the box, where the arrow leaves it.' : '';
   if (cur && gapLen <= 4) {
     h += '<text class="svg-txt strong halo" x="' + (PA[0] + 10) + '" y="' + (PA[1] - 9) + '">E' + (cur.index + 1) + '</text>';
   }
@@ -227,7 +284,7 @@ function draw(S) {
   h += '<g class="handle" tabindex="0" role="button" aria-label="Endowment. Drag, or use the arrow keys, to redistribute goods between the types." data-handle="endow">' +
        '<circle cx="' + EA[0] + '" cy="' + EA[1] + '" r="18" fill="transparent"/>' +
        U.marker('diamond', EA[0], EA[1], 7, 'class="ring" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.25"') +
-       '<text class="svg-txt strong halo" x="' + (EA[0] - 12) + '" y="' + (EA[1] + 22) + '" text-anchor="end"><tspan font-style="italic" font-family="var(--serif)">e</tspan>, endowment</text></g>';
+       endowLabel(EA, x1, y2) + '</g>';
 
   if (!svg || !fig.contains(svg)) {
     fig.innerHTML = '<svg role="img" aria-label="Edgeworth box"></svg>';
@@ -325,7 +382,8 @@ GE.views.edgeworth = {
       '<div class="chart-tools"><span class="hint" style="margin:0">Drag the <b>endowment</b> to transfer goods between A and B. Totals stay fixed.</span>' +
       '<span class="chips"><button type="button" class="chip" data-tool="map" aria-pressed="false">Multiplicity map</button>' +
       '<button type="button" class="chip" data-tool="offer" aria-pressed="false">Offer curves</button></span></div>' +
-      '<figure class="chart" data-fig="box"></figure>' + legend();
+      '<figure class="chart" data-fig="box"></figure>' +
+      '<p class="readline" data-k="offbox" hidden></p>' + legend();
     fig = U.el('[data-fig="box"]', host);
     U.el('[data-tool="offer"]', host).addEventListener('click', function () {
       store.setView('showOffer', !store.get().showOffer);

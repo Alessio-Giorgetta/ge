@@ -119,6 +119,27 @@ U.mathSub = function (v, sub) {
          '<tspan font-size="13" dy="4">' + sub + '</tspan><tspan dy="-4"></tspan>';
 };
 
+/* Elastic charts. On the three-column board one chart per column may be
+   given more height than it needs, so the columns end level (sim.css,
+   .chart--elastic). The figure then has a height of its own, and the chart
+   redraws to fill it, still at one SVG unit per CSS pixel. Elsewhere it keeps
+   its default height. onResize runs whenever the figure's size changes, and
+   on the frame after each draw (the returned recheck), because a view can
+   draw mid-update, while a card below it is still empty and its column
+   briefly short. onResize compares the size the view last drew at with
+   U.elasticH and redraws only if they differ. */
+U.elastic = function (fig, def, onResize) {
+  fig.classList.add('chart--elastic');
+  fig.style.minHeight = def + 'px';
+  var run = U.raf(function () { if (fig.getBoundingClientRect().width > 0) onResize(); });
+  if (window.ResizeObserver) new ResizeObserver(run).observe(fig);
+  return run;
+};
+U.elasticH = function (fig, def) {
+  if (!(window.matchMedia && window.matchMedia('(min-width: 76rem)').matches)) return def;
+  return Math.max(def, Math.round(fig.getBoundingClientRect().height));
+};
+
 U.raf = function (fn) {
   var pending = false, args;
   return function () {

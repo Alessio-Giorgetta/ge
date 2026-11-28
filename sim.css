@@ -131,23 +131,36 @@ body.dash {
 .card--eqs     { order: 1; }
 .card--stage   { order: 2; }
 .card--wave    { order: 3; }
-.card--auction { order: 4; }
-.card--log     { order: 5; }
-.card--pop     { order: 6; }
+.card--market  { order: 4; }
+.card--auction { order: 5; }
+.card--log     { order: 6; }
+.card--pop     { order: 7; }
 
 @media screen and (min-width: 50rem) {
   .board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .card--stage   { order: 1; }
   .card--wave    { order: 2; }
-  .card--auction { order: 3; }
-  .card--eqs     { order: 4; }
-  .card--pop     { order: 5; }
-  .card--log     { order: 6; }
+  .card--market  { order: 3; }
+  .card--auction { order: 4; }
+  .card--eqs     { order: 5; }
+  .card--pop     { order: 6; }
+  .card--log     { order: 7; }
 }
 
 @media screen and (min-width: 76rem) {
-  .board { grid-template-columns: 19rem minmax(0, 1.08fr) minmax(0, 1fr); }
+  .board { grid-template-columns: 19rem minmax(0, 1.08fr) minmax(0, 1fr); align-items: stretch; }
   .col { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+
+  /* The three columns end level. One element in each takes up whatever
+     height its column is short by, and uses it for content rather than
+     blank space: the dispatches show more of the log, and the market and
+     auctioneer charts grow taller (they redraw at the height they are given,
+     see the views' elastic charts). */
+  .card--log, .card--market, .card--auction { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .card--market > #market:not([hidden]) { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .card--log .dispatches { flex: 1 1 0; max-height: none; min-height: 9rem; }
+  .chart--elastic { flex: 1 1 auto; position: relative; }
+  .chart--elastic > svg { position: absolute; inset: 0; height: 100%; }
 }
 
 .card {
@@ -248,9 +261,23 @@ input[type="range"] { accent-color: var(--ink); width: 100%; margin: 0; cursor: 
 .stepper output { min-width: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; font-size: var(--step--1); color: var(--ink); }
 
 .type-card { border-top: 1px solid var(--rule); padding: 0.85rem 0 0.2rem; margin-top: 0.85rem; }
-.type-head { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.55rem; }
+.type-card > summary { list-style: none; cursor: pointer; border-radius: var(--radius); }
+.type-card > summary::-webkit-details-marker { display: none; }
+.type-card > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.type-head { display: flex; align-items: center; gap: 0.55rem; }
+.type-card[open] .type-head { margin-bottom: 0.55rem; }
 .type-head .name { font-family: var(--serif); font-size: var(--step-0); font-weight: 600; color: var(--ink); }
-.type-head .share { margin-left: auto; font-size: var(--step--1); color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.type-head .fam { font-size: var(--step--1); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.type-card[open] .type-head .fam { display: none; }
+.type-head .share { margin-left: auto; font-size: var(--step--1); color: var(--ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the caret: points down when folded, up when open, like the site's chips */
+.type-head::after {
+  content: ""; flex: none; width: 0.42em; height: 0.42em; margin: 0 0.2rem 0 0.1rem;
+  border-right: 1.5px solid var(--ink-soft); border-bottom: 1.5px solid var(--ink-soft);
+  transform: translateY(-0.15em) rotate(45deg); transition: transform 0.18s;
+}
+.type-card[open] .type-head::after { transform: translateY(0.1em) rotate(225deg); }
+.type-card > summary:hover .name { color: var(--accent); }
 
 .mark { width: 12px; height: 12px; flex: none; display: inline-block; background: var(--c); }
 .mark.circle   { border-radius: 50%; }
@@ -272,6 +299,10 @@ input[type="range"] { accent-color: var(--ink); width: 100%; margin: 0; cursor: 
 
 /* ---------- charts ---------- */
 
+/* <figure> comes with 40px side margins from the browser, which took 80px from
+   every chart and, on a phone, pushed it under its minimum width so its 13px
+   labels were scaled below the floor. */
+figure.chart { margin-left: 0; margin-right: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; }
 .svg-txt { font-family: var(--sans); font-size: 13px; fill: var(--ink-faint); }
 .svg-txt.soft { fill: var(--ink-soft); }
@@ -287,12 +318,16 @@ input[type="range"] { accent-color: var(--ink); width: 100%; margin: 0; cursor: 
 .handle:active { cursor: grabbing; }
 .handle:focus-visible .ring { stroke: var(--accent); stroke-width: 2; }
 .plot-hit { cursor: ew-resize; }
+.plot-hit--v { cursor: ns-resize; }   /* the one-market chart has its price on the vertical axis */
 
 .readline { font-size: var(--step--1); color: var(--ink-soft); margin: 0.3rem 0 0; min-height: 1.5em; font-variant-numeric: tabular-nums; }
 .readline b { color: var(--ink); font-weight: 600; }
 .legend-row { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin-top: 0.7rem; font-size: var(--step--2); color: var(--ink-soft); }
 .legend-row > span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .legend-row svg { flex: none; }
+.who { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; color: var(--ink); }
+/* hidden always wins: classes such as .field set display, which would otherwise override it */
+[hidden] { display: none !important; }
 
 /* ---------- equilibria ---------- */
 
@@ -378,6 +413,8 @@ button.go:hover { color: var(--accent); border-color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 footer.dash-foot { margin-top: 2rem; }
+/* the site caps paragraphs at a reading measure; the footer spans the board instead */
+footer.dash-foot p { max-width: none; }
 
 @media (max-width: 34rem) {
   body.dash { padding: 1.25rem 1rem 2rem; }

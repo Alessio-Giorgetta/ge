@@ -56,18 +56,23 @@
     <section class="card card--pop"   id="pop"   aria-label="Population"></section>
     <section class="card card--log"   id="log"   aria-label="Missions and dispatches"></section>
   </div>
+  <!-- Columns are balanced by content: quantities in the middle (the box, one
+       market), prices on the right (the wave, the auctioneer, the verdict). -->
   <div class="col">
     <section class="card card--stage" aria-label="The stage">
       <div id="stage-box"></div>
       <div id="stage-tri" hidden></div>
     </section>
-    <section class="card card--auction" id="auction" aria-label="The auctioneer"></section>
+    <section class="card card--market" aria-label="Markets">
+      <div id="market"></div>
+      <div id="market-bars" hidden></div>
+    </section>
   </div>
   <div class="col">
     <section class="card card--wave" aria-label="Excess demand">
       <div id="wave-curve"></div>
-      <div id="wave-bars" hidden></div>
     </section>
+    <section class="card card--auction" id="auction" aria-label="The auctioneer"></section>
     <section class="card card--eqs"   id="eqs"   aria-label="Equilibria"></section>
   </div>
 </main>
@@ -84,6 +89,7 @@
 <script src="js/views/simplex.js"></script>
 <script src="js/views/wave.js"></script>
 <script src="js/views/markets.js"></script>
+<script src="js/views/market.js"></script>
 <script src="js/views/auctioneer.js"></script>
 <script src="js/views/equilibria.js"></script>
 <script src="js/app.js"></script>

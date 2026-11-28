@@ -10,7 +10,7 @@
 (function (root) {
 'use strict';
 var GE = root.GE, U = GE.U, E = GE.econ, store = GE.store;
-var host, fig;
+var host, fig, recheck = function () {};
 
 function aToSlider(S, a) { return Math.log(a / S.auction.amin) / Math.log(S.auction.amax / S.auction.amin); }
 function sliderToA(S, v) { return S.auction.amin * Math.pow(S.auction.amax / S.auction.amin, v); }
@@ -41,8 +41,11 @@ function statusText(S) {
 /* Prices over time. Two goods: p₁/p₂ on a log scale, with the equilibria as
    reference lines. Three goods: each price on the simplex, one line style per
    good, labelled at its end. */
+var H_DEFAULT = 170, drawn = '';
 function chart(S) {
-  var W = U.fitW(fig, 300), H = 170, ml = 50, mr = 34, mt = 12, mb = 30, A = S.auction, tr = A.traj;
+  var W = U.fitW(fig, 300), H = U.elasticH(fig, H_DEFAULT);
+  drawn = W + 'x' + H;
+  var ml = 50, mr = 34, mt = 12, mb = 30, A = S.auction, tr = A.traj;
   var n = Math.max(20, tr.length - 1), h = '';
   var x = U.scaleLin(0, n, ml, W - mr);
   if (S.econ.L === 2) {
@@ -81,8 +84,14 @@ function chart(S) {
     h += '<text class="svg-txt num" x="' + x(v) + '" y="' + (H - mb + 17) + '" text-anchor="middle">' + v + '</text>';
   });
   h += '<text class="svg-txt soft" x="' + ((ml + W - mr) / 2) + '" y="' + (H - 2) + '" text-anchor="middle">step</text>';
-  if (!tr.length) h += '<text class="svg-txt" x="' + ((ml + W - mr) / 2) + '" y="' + ((mt + H - mb) / 2) + '" text-anchor="middle">Call a price (or press Run) to watch the auctioneer work.</text>';
+  if (!tr.length) {
+    var cx = (ml + W - mr) / 2, cy = (mt + H - mb) / 2;
+    h += W - ml - mr < 370   // narrow: two lines
+      ? '<text class="svg-txt" x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle">Call a price (or press Run)<tspan x="' + cx + '" dy="17">to watch the auctioneer work.</tspan></text>'
+      : '<text class="svg-txt" x="' + cx + '" y="' + cy + '" text-anchor="middle">Call a price (or press Run) to watch the auctioneer work.</text>';
+  }
   fig.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Prices over the auctioneer’s steps">' + h + '</svg>';
+  recheck();
 }
 
 function render(S, what) {
@@ -139,6 +148,9 @@ GE.views.auctioneer = {
       '<figure class="chart" data-fig="ts" style="margin-top:0.7rem"></figure>' +
       '<p class="readline" data-k="status" aria-live="polite"></p>';
     fig = U.el('[data-fig="ts"]', host);
+    recheck = U.elastic(fig, H_DEFAULT, function () {
+      if (store.get().econ && U.fitW(fig, 300) + 'x' + U.elasticH(fig, H_DEFAULT) !== drawn) chart(store.get());
+    });
     var callIn = U.el('[data-k="callq-in"]', host);
     callIn.addEventListener('input', function () { store.setPrice(Math.exp(+callIn.value)); });
     callIn.addEventListener('change', function () { store.release(); });

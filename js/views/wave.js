@@ -82,7 +82,7 @@ function staticLayer(S) {
     h += '<text class="svg-txt num" x="' + (X0 - 8) + '" y="' + (yy + 4) + '" text-anchor="end">' + U.num(v, 2) + '</text>';
   });
   h += '<text class="svg-txt num" x="' + (X0 - 8) + '" y="' + (y0 + 4) + '" text-anchor="end">0</text>';
-  h += '<text class="svg-txt soft" x="' + ((X0 + X1) / 2) + '" y="' + (g.H - 8) + '" text-anchor="middle">' +
+  h += '<text class="svg-txt soft" x="' + ((X0 + X1) / 2) + '" y="' + (g.H - 13) + '" text-anchor="middle">' +
        U.mathSub('p', '1') + '/' + U.mathSub('p', '2') + ', the price of good 1 in units of good 2 (log scale)</text>';
   h += '<text class="svg-txt soft" transform="translate(16,' + ((T + B) / 2) + ') rotate(-90)" text-anchor="middle">' +
        U.mathSub('z', '1') + (S.yScale === 'full' ? ' (symmetric log)' : '') + '</text>';
@@ -160,8 +160,11 @@ function staticLayer(S) {
 
 /* The price the economy is at, and the price under the pointer. */
 function liveLayer(S) {
-  var g = G, x = g.x, Y = g.Y, h = '', T = g.mt, B = g.H - g.mb, y0 = Y(0);
+  var g = G, x = g.x, h = '', T = g.mt, B = g.H - g.mb, y0 = g.Y(0);
   var q = S.q, z = E.z1(S.econ, q);
+  // live marks stay inside the plot: a value off the chart sits on its edge
+  var Y = function (v) { return g.y(E.clamp(g.ys.t(v), -1.12, 1.12)); };
+  var off = function (v) { return Math.abs(g.ys.t(v)) > 1.12; };
 
   // the discrete auctioneer's path: each called price, on the curve, joined
   // by the jump the auctioneer made from it
@@ -175,7 +178,10 @@ function liveLayer(S) {
     }
     for (var j = from; j < n; j++) {
       h += '<circle cx="' + pts[j][0] + '" cy="' + pts[j][1] + '" r="3" fill="var(--accent)" opacity="' + (0.3 + 0.7 * (j - from) / (n - from)).toFixed(2) + '"/>';
-      if (j === 0) h += '<text class="svg-txt halo" x="' + (pts[j][0] + 6) + '" y="' + (pts[j][1] - 7) + '">start</text>';
+      if (j === 0) {
+        var sr = pts[j][0] > (g.ml + g.W - g.mr) / 2, sy = pts[j][1] - T < 16 ? pts[j][1] + 18 : pts[j][1] - 7;
+        h += '<text class="svg-txt halo" x="' + (sr ? pts[j][0] - 6 : pts[j][0] + 6) + '" y="' + sy + '"' + (sr ? ' text-anchor="end"' : '') + '>start</text>';
+      }
     }
   }
 
@@ -183,12 +189,18 @@ function liveLayer(S) {
     var xx = x(q), yz = Y(z);
     h += '<path d="M' + xx + ',' + T + 'V' + B + '" stroke="var(--accent)" stroke-width="1.5"/>';
     if (Math.abs(yz - y0) > 3) h += '<path d="M' + xx + ',' + y0 + 'V' + yz + '" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>';
-    h += '<circle cx="' + xx + '" cy="' + yz + '" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>';
+    if (off(z)) {
+      // off the chart: an arrowhead just inside the edge, pointing the way it went
+      var d = z > 0 ? -1 : 1;
+      h += '<path d="M' + (xx - 6) + ',' + (yz - 10 * d) + 'L' + xx + ',' + (yz - d) + 'L' + (xx + 6) + ',' + (yz - 10 * d) + 'Z" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5"/>';
+    } else {
+      h += '<circle cx="' + xx + '" cy="' + yz + '" r="5" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>';
+    }
     h += '<path d="M' + (xx - 6) + ',' + (T - 9) + 'H' + (xx + 6) + 'L' + xx + ',' + (T - 1) + 'Z" fill="var(--accent)"/>';
     var anchor = xx > (g.ml + g.W - g.mr) / 2 ? 'end' : 'start', dx = anchor === 'end' ? -8 : 8;
     h += '<text class="svg-txt strong halo num" x="' + (xx + dx) + '" y="' + (T - 12) + '" text-anchor="' + anchor + '">price ' + U.price(q) + '</text>';
   }
-  if (S.hoverQ && !drag) {
+  if (S.hoverQ && !drag && S.hoverQ >= QLO && S.hoverQ <= QHI) {
     var hx = x(S.hoverQ), hz = E.z1(S.econ, S.hoverQ);
     h += '<path d="M' + hx + ',' + T + 'V' + B + '" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3"/>';
     h += '<circle cx="' + hx + '" cy="' + Y(hz) + '" r="3.5" fill="var(--ink)"/>';

@@ -185,5 +185,44 @@ var SCARF = econ3([T('A', 'leontief', { a: [0.5, 0.5, 0] }, 1 / 3, [1, 0, 0]),
   ok(Math.abs(wild[59]) > Math.abs(wild[0]), 'thresholds: past 2/|λ|, they diverge');
 })();
 
+/* 13. One market: buyers' demand minus sellers' supply is excess demand; the
+   two markets mirror each other (Walras); frozen incomes agree at the anchor;
+   MWG's supply bends back; and existence fails at the all-or-nothing tie. */
+(function () {
+  var fams = [['cd', { a: [0.4, 0.6] }], ['ces', { a: [0.7, 0.3], sigma: 0.4 }], ['leontief', { a: [0.5, 0.5] }],
+              ['ql', { num: 0, k: 8 }], ['ql', { num: 1, k: 2 }]];
+  var worstZ = 0, worstW = 0, worstPE = 0;
+  fams.forEach(function (f) {
+    var ec = econ2([T('A', f[0], f[1], 0.4, [1.5, 0.2]), T('B', 'cd', { a: [0.5, 0.5] }, 0.6, [0.3, 2])]);
+    for (var k = 0; k < 30; k++) {
+      var q = Math.exp(-2.5 + 5 * ((k * 0.6180339887) % 1)), z = E.excess(ec, [q, 1]);
+      var m1 = E.marketSides(ec, 0, q), m2 = E.marketSides(ec, 1, 1 / q);
+      worstZ = Math.max(worstZ, Math.abs(m1.D - m1.S - z[0]), Math.abs(m2.D - m2.S - z[1]));
+      worstW = Math.max(worstW, Math.abs(m2.D - q * m1.S), Math.abs(m2.S - q * m1.D));
+      var pe = E.marketSides(ec, 0, q, q);
+      worstPE = Math.max(worstPE, Math.abs(pe.D - m1.D), Math.abs(pe.S - m1.S));
+    }
+  });
+  ok(worstZ < 1e-12, 'one market: D − S equals excess demand in both markets (worst ' + worstZ.toExponential(2) + ')');
+  ok(worstW < 1e-12, 'one market: good 2’s buyers are good 1’s sellers, D₂ = q·S₁ and S₂ = q·D₁ (worst ' + worstW.toExponential(2) + ')');
+  ok(worstPE < 1e-12, 'one market: incomes frozen at the current price give the same point there');
+
+  var S1 = E.marketSides(MWG, 0, 0.28).S, S2 = E.marketSides(MWG, 0, 1).S, S3 = E.marketSides(MWG, 0, 2).S;
+  ok(S1 > S2 && S2 > S3, 'one market, MWG: supply bends back, falling from ' + S1.toFixed(3) + ' to ' + S3.toFixed(3) + ' as p₁/p₂ rises from 0.28 to 2');
+  var pe1 = E.marketSides(MWG, 0, 1.4, 1).S, pe0 = E.marketSides(MWG, 0, 0.8, 1).S;
+  ok(pe1 > S2 && S2 > pe0, 'one market, MWG: holding incomes fixed at p = 1, supply slopes up');
+  var HB = econ2([T('A', 'ces', { a: [0.95, 0.05], sigma: 0.2 }, 0.5, [1, 0]), T('B', 'ces', { a: [0.05, 0.95], sigma: 0.2 }, 0.5, [0, 1])]);
+  var worstHB = 0;
+  [0.2, 0.35, 0.6, 1.5, 3].forEach(function (q) { worstHB = Math.max(worstHB, Math.abs(E.marketSides(HB, 0, q, 1).D - E.marketSides(HB, 0, q).D)); });
+  ok(worstHB < 1e-12, 'one market, home bias: buyers own no good 1, so freezing incomes leaves demand unchanged');
+  var V = [0.5, 1, 2].map(function (q) { var m = E.marketSides(MWG, 0, q); return Math.abs(m.D - m.S); });
+  ok(Math.max.apply(null, V) < 1e-9, 'one market, MWG: demand meets supply at ½, 1 and 2');
+
+  var miss = econ2([T('A', 'cd', { a: [0.5, 0.5] }, 0.5, [1, 1]), T('B', 'max', { a: [0.5, 0.5] }, 0.5, [1, 1])], 2);
+  var st = E.marketSet(miss, 0, 1);
+  ok(st.discrete && near(st.D[1], 0.5, 1e-9) && near(st.S[1], 0.5, 1e-9) && st.D[0] === 0 && st.S[0] === 0,
+     'one market, missing equilibrium: at the tie both sides jump over [0, ½], and only whole agents can split');
+})();
+
 out('');
 out(passes + ' passed, ' + fails + ' failed');

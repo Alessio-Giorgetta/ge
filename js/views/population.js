@@ -88,9 +88,20 @@ function buildCard(t, i, ec) {
     rows += '</div>';
   }
   rows += '<p class="endow-line" data-k="endow"></p>';
-  return '<div class="type-card" data-i="' + i + '" style="--c:' + color + '">' +
-    '<div class="type-head"><span class="mark ' + shape + '" aria-hidden="true"></span><span class="name">' + U.esc(t.name) + '</span>' +
-    '<span class="share" data-k="share"></span></div>' + rows + '</div>';
+  // a <details>, so a long card folds to one line; the family shows in the line when folded
+  return '<details class="type-card" data-i="' + i + '" style="--c:' + color + '"' + (isOpen(ec, i) ? ' open' : '') + '>' +
+    '<summary><span class="type-head"><span class="mark ' + shape + '" aria-hidden="true"></span><span class="name">' + U.esc(t.name) + '</span>' +
+    '<span class="fam">' + E.FAMILIES[t.family].label + '</span><span class="share" data-k="share"></span></span></summary>' + rows + '</details>';
+}
+
+/* Which type cards are open. With two types both are, by default; with three
+   or more they start folded, or the population card would be three screens
+   tall. What the visitor opens or folds is kept until the next scenario. */
+var opened = {}, openedLoad = -1;
+function isOpen(ec, i) {
+  var S = store.get();
+  if (S.loads !== openedLoad) { opened = {}; openedLoad = S.loads; }
+  return opened[i] !== undefined ? opened[i] : ec.types.length <= 2;
 }
 
 function build(S) {
@@ -254,6 +265,7 @@ function wire(S) {
   }
 
   U.els('.type-card', host).forEach(function (card) {
+    card.addEventListener('toggle', function () { opened[+card.dataset.i] = card.open; });
     var i = +card.dataset.i, L = S.econ.L;
     U.el('[data-k="family"]', card).addEventListener('change', function (e) {
       var f = e.target.value;

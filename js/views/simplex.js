@@ -164,7 +164,8 @@ function liveLayer(S) {
   }
   var P = toXY(S.p);
   h += '<circle cx="' + P[0] + '" cy="' + P[1] + '" r="6" fill="var(--accent)" stroke="var(--bg)" stroke-width="2"/>';
-  h += '<text class="svg-txt strong halo num" x="' + (P[0] + 10) + '" y="' + (P[1] - 9) + '">price ' + U.pvec(S.p) + '</text>';
+  var lr = P[0] > G.W / 2, ly = P[1] < 40 ? P[1] + 22 : P[1] - 9;   // keep the label on the side with room
+  h += '<text class="svg-txt strong halo num" x="' + (lr ? P[0] - 10 : P[0] + 10) + '" y="' + ly + '"' + (lr ? ' text-anchor="end"' : '') + '>price ' + U.pvec(S.p) + '</text>';
   if (S.hoverP && !drag) {
     var Hp = toXY(S.hoverP);
     h += '<circle cx="' + Hp[0] + '" cy="' + Hp[1] + '" r="4" fill="none" stroke="var(--ink)" stroke-width="1.25"/>';

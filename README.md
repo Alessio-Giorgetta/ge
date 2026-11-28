@@ -17,6 +17,6 @@ sh test/run.sh
 | `js/econ.js` | the economics only, with no DOM: preference families, demand as a set, excess demand as a correspondence, equilibria, tâtonnement, Edgeworth geometry |
 | `js/state.js` | the one shared economy, the scenarios and their missions, the discrete auctioneer, and the narration of what changed |
 | `js/svg.js` | drawing helpers |
-| `js/views/*.js` | one file per panel, each subscribing to the state and redrawing itself: population, edgeworth (box), simplex (triangle), wave, markets (three-good bars), auctioneer, equilibria (with missions and dispatches) |
+| `js/views/*.js` | one file per panel, each subscribing to the state and redrawing itself: population, edgeworth (box), simplex (triangle), wave, market (one market at a time, two goods), markets (three-good bars), auctioneer, equilibria (with missions and dispatches) |
 | `js/app.js` | wiring |
-| `test/econ.test.js` | 37 checks: Cobb–Douglas closed form in two and three goods; MWG roots at ½, 1, 2 and the notes' formula; CES multiplicity; Walras' law; existence with substitutes against all-or-nothing; tâtonnement; contract curve; Scarf's centre, closed orbit and outward spiral; step-size thresholds |
+| `test/econ.test.js` | 45 checks: Cobb–Douglas closed form in two and three goods; MWG roots at ½, 1, 2 and the notes' formula; CES multiplicity; Walras' law; existence with substitutes against all-or-nothing; tâtonnement; contract curve; Scarf's centre, closed orbit and outward spiral; step-size thresholds; one market (D − S = z, the two markets mirror each other, frozen incomes, MWG's backward-bending supply) |
