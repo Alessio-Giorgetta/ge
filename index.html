@@ -27,8 +27,9 @@
 
 <header class="dash-head">
   <div>
-    <!-- TODO when this moves into site/: href="index.html" -->
-    <p class="crumb"><a href="https://www.alessiogiorgetta.com/">Alessio Giorgetta</a> · Experiments</p>
+    <!-- Absolute, so the links also work from a local preview; on the live site
+         they are same-origin, so the chosen theme carries over both ways. -->
+    <p class="crumb"><a href="https://www.alessiogiorgetta.com/">Alessio Giorgetta</a> · <a href="https://www.alessiogiorgetta.com/experiments.html">Experiments</a></p>
     <h1 class="dash-title">General equilibrium, hands on</h1>
     <p class="tagline">You hold the endowments. The auctioneer holds the price.</p>
   </div>
@@ -78,6 +79,7 @@
 </main>
 
 <footer class="dash-foot">
+  <p><a href="https://www.alessiogiorgetta.com/experiments.html">← Back to experiments</a></p>
   <p>An experiment. Notation follows Segal and Corrao’s <em>General Equilibrium</em> notes (2026); the three-equilibria example is Mas-Colell, Whinston and Green’s; the merry-go-round is Scarf’s (1960).</p>
 </footer>
 
